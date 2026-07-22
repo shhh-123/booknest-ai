@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BookNest AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Work+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0F1830;
+    --bg-deep:#0A1120;
+    --panel:#172343;
+    --panel-2:#1E2C51;
+    --line: rgba(241,233,218,0.10);
+    --amber:#E7A94C;
+    --amber-soft: rgba(231,169,76,0.16);
+    --rust:#C4694F;
+    --sage:#7FA37A;
+    --plum:#9A7BC0;
+    --sky:#5FA0C9;
+    --text:#F1E9DA;
+    --text-dim:#A6AFC4;
+    --text-faint:#6C7692;
+    --radius:16px;
+  }
+
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; }
+  body{
+    margin:0;
+    background:
+      radial-gradient(ellipse 900px 500px at 50% -10%, rgba(231,169,76,0.10), transparent 60%),
+      var(--bg-deep);
+    color:var(--text);
+    font-family:"Work Sans", sans-serif;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-height:100vh;
+    padding:24px;
+  }
+
+  .app{
+    width:100%;
+    max-width:640px;
+    height:min(860px, 92vh);
+    background:var(--bg);
+    border:1px solid var(--line);
+    border-radius:20px;
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+    box-shadow:0 40px 80px -30px rgba(0,0,0,0.6);
+  }
+
+  /* ---------- Header ---------- */
+  .app-header{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    padding:20px 22px;
+    border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg, var(--panel), var(--bg));
+    flex-shrink:0;
+  }
+  .nest-icon{ width:40px; height:40px; flex-shrink:0; }
+  .app-header h1{
+    font-family:"Fraunces", serif;
+    font-weight:600;
+    font-size:22px;
+    letter-spacing:0.2px;
+    margin:0;
+    line-height:1.1;
+  }
+  .app-header p{
+    margin:2px 0 0;
+    font-size:12.5px;
+    color:var(--text-dim);
+    letter-spacing:0.2px;
+  }
+  .header-actions{ margin-left:auto; }
+  .start-over-btn{
+    background:none;
+    border:1px solid var(--line);
+    color:var(--text-dim);
+    font-family:"Work Sans", sans-serif;
+    font-size:12px;
+    padding:7px 12px;
+    border-radius:20px;
+    cursor:pointer;
+    transition:border-color .15s ease, color .15s ease;
+  }
+  .start-over-btn:hover{ border-color:var(--amber); color:var(--amber); }
+
+  /* ---------- Chat area ---------- */
+  .chat{
+    flex:1;
+    overflow-y:auto;
+    padding:22px;
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+    background-image: linear-gradient(var(--line) 1px, transparent 1px);
+    background-size: 100% 84px;
+    background-position: 0 12px;
+  }
+  .chat::-webkit-scrollbar{ width:8px; }
+  .chat::-webkit-scrollbar-thumb{ background:var(--panel-2); border-radius:8px; }
+
+  .row{ display:flex; }
+  .row.bot{ justify-content:flex-start; }
+  .row.user{ justify-content:flex-end; }
+
+  /* Bot messages: styled like a book spine — colored edge + serif title feel */
+  .msg{
+    max-width:80%;
+    padding:13px 16px;
+    border-radius:0 var(--radius) var(--radius) var(--radius);
+    background:var(--panel);
+    border-left:4px solid var(--amber);
+    font-size:14.5px;
+    line-height:1.55;
+    animation:rise .25s ease both;
+  }
+  .msg.user{
+    background:var(--panel-2);
+    border-left:none;
+    border-right:4px solid var(--sky);
+    border-radius:var(--radius) 0 var(--radius) var(--radius);
+    color:var(--text);
+  }
+  @keyframes rise{
+    from{ opacity:0; transform:translateY(6px); }
+    to{ opacity:1; transform:translateY(0); }
+  }
+
+  /* Book recommendation card */
+  .book-card{
+    max-width:88%;
+    background:var(--panel);
+    border-radius:0 var(--radius) var(--radius) var(--radius);
+    overflow:hidden;
+    display:flex;
+    animation:rise .3s ease both;
+  }
+  .book-spine{
+    width:10px;
+    flex-shrink:0;
+  }
+  .book-body{ padding:14px 16px; flex:1; min-width:0; }
+  .book-title{
+    font-family:"Fraunces", serif;
+    font-weight:600;
+    font-size:16.5px;
+    margin:0 0 2px;
+  }
+  .book-author{
+    font-size:12.5px;
+    color:var(--text-dim);
+    margin:0 0 8px;
+    font-style:italic;
+  }
+  .book-hook{
+    font-size:13.5px;
+    line-height:1.5;
+    margin:0 0 10px;
+    color:var(--text);
+  }
+  .book-tags{ display:flex; gap:6px; flex-wrap:wrap; }
+  .book-tag{
+    font-family:"IBM Plex Mono", monospace;
+    font-size:10px;
+    letter-spacing:0.3px;
+    text-transform:uppercase;
+    color:var(--text-faint);
+    background:rgba(255,255,255,0.04);
+    border:1px solid var(--line);
+    padding:3px 7px;
+    border-radius:20px;
+  }
+
+  .shelf-caption{
+    font-family:"IBM Plex Mono", monospace;
+    font-size:11px;
+    letter-spacing:0.5px;
+    text-transform:uppercase;
+    color:var(--text-faint);
+    margin:2px 2px 2px 4px;
+  }
+
+  /* ---------- Chips ---------- */
+  .chip-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    padding:0 22px 14px;
+    flex-shrink:0;
+  }
+  .chip{
+    font-family:"Work Sans", sans-serif;
+    font-size:13px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    color:var(--text);
+    padding:9px 14px;
+    border-radius:20px;
+    cursor:pointer;
+    transition:transform .12s ease, border-color .12s ease, background .12s ease;
+  }
+  .chip:hover{
+    border-color:var(--amber);
+    background:var(--amber-soft);
+    transform:translateY(-1px);
+  }
+  .chip.ghost{ color:var(--text-dim); }
+
+  /* ---------- Input ---------- */
+  .input-bar{
+    display:flex;
+    gap:10px;
+    padding:16px 18px;
+    border-top:1px solid var(--line);
+    background:var(--panel);
+    flex-shrink:0;
+  }
+  .input-bar input{
+    flex:1;
+    background:var(--bg);
+    border:1px solid var(--line);
+    color:var(--text);
+    font-family:"Work Sans", sans-serif;
+    font-size:14px;
+    padding:12px 14px;
+    border-radius:12px;
+    outline:none;
+    transition:border-color .15s ease;
+  }
+  .input-bar input:focus{ border-color:var(--amber); }
+  .input-bar input::placeholder{ color:var(--text-faint); }
+  .send-btn{
+    background:var(--amber);
+    border:none;
+    color:#231405;
+    font-family:"Work Sans", sans-serif;
+    font-weight:600;
+    font-size:14px;
+    padding:0 18px;
+    border-radius:12px;
+    cursor:pointer;
+    transition:filter .12s ease;
+  }
+  .send-btn:hover{ filter:brightness(1.08); }
+  .send-btn:active{ filter:brightness(0.95); }
+
+  .typing{
+    display:inline-flex;
+    gap:4px;
+    padding:14px 16px;
+  }
+  .typing span{
+    width:6px; height:6px; border-radius:50%;
+    background:var(--text-faint);
+    animation:blink 1.2s infinite ease-in-out;
+  }
+  .typing span:nth-child(2){ animation-delay:.15s; }
+  .typing span:nth-child(3){ animation-delay:.3s; }
+  @keyframes blink{ 0%,80%,100%{ opacity:.25; } 40%{ opacity:1; } }
+
+  @media (max-width:480px){
+    .app{ height:100vh; border-radius:0; }
+    body{ padding:0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <div class="app-header">
+    <svg class="nest-icon" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="24" cy="34" rx="18" ry="7" stroke="#E7A94C" stroke-width="2.2"/>
+      <path d="M8 34c0-3 3-5 6-4M40 34c0-3-3-5-6-4M14 31c1-3 4-4.5 6-3M34 31c-1-3-4-4.5-6-3" stroke="#E7A94C" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="20" cy="24" r="4.2" fill="#F1E9DA"/>
+      <circle cx="27.5" cy="26.5" r="3.4" fill="#C4694F"/>
+    </svg>
+    <div>
+      <h1>BookNest AI</h1>
+      <p>Your next favorite book, picked to fit your mood</p>
+    </div>
+    <div class="header-actions">
+      <button class="start-over-btn" id="resetBtn">Start over</button>
+    </div>
+  </div>
+
+  <div class="chat" id="chat"></div>
+  <div class="chip-row" id="chipRow"></div>
+
+  <div class="input-bar">
+    <input type="text" id="textInput" placeholder="Or just tell me what you're in the mood for..." autocomplete="off">
+    <button class="send-btn" id="sendBtn">Send</button>
+  </div>
+
+</div>
+
+<script>
+/* ============ DATA ============ */
+
+const GENRES = ["Fantasy","Mystery & Thriller","Romance","Science Fiction","Horror","Non-fiction","Literary Fiction","Young Adult"];
+const MOODS  = ["Cozy & comforting","Dark & thrilling","Thought-provoking","Light & fun","Emotional & heartfelt","Adventurous"];
+
+const SPINE_COLORS = ["#E7A94C","#C4694F","#7FA37A","#9A7BC0","#5FA0C9","#D8A6C9","#C9C15F"];
+function spineColorFor(title){
+  let h = 0;
+  for(const c of title) h = (h*31 + c.charCodeAt(0)) % SPINE_COLORS.length;
+  return SPINE_COLORS[h];
+}
+
+const BOOKS = [
+  {t:"The Hobbit", a:"J.R.R. Tolkien", g:["Fantasy"], m:["Adventurous","Cozy & comforting"], h:"A homebody gets swept into a mountain quest with dwarves, dragons, and one very useful ring."},
+  {t:"The Name of the Wind", a:"Patrick Rothfuss", g:["Fantasy"], m:["Adventurous","Thought-provoking"], h:"A legendary figure recounts his rise from orphaned street kid to the stuff of myth."},
+  {t:"Legends & Lattes", a:"Travis Baldree", g:["Fantasy"], m:["Cozy & comforting","Light & fun"], h:"A retired orc mercenary opens a coffee shop in a fantasy town. Low stakes, high comfort."},
+  {t:"Mistborn: The Final Empire", a:"Brandon Sanderson", g:["Fantasy"], m:["Adventurous","Dark & thrilling"], h:"A street urchin with rare powers joins a heist crew plotting to overthrow an immortal emperor."},
+  {t:"The Night Circus", a:"Erin Morgenstern", g:["Fantasy"], m:["Emotional & heartfelt","Thought-provoking"], h:"Two illusionists are bound in a magical competition neither of them chose, inside a circus that only opens at night."},
+
+  {t:"The Silent Patient", a:"Alex Michaelides", g:["Mystery & Thriller"], m:["Dark & thrilling"], h:"A woman stops speaking the day she's accused of murder. Her therapist becomes obsessed with why."},
+  {t:"Gone Girl", a:"Gillian Flynn", g:["Mystery & Thriller"], m:["Dark & thrilling","Thought-provoking"], h:"A marriage unravels in the worst possible way after a woman vanishes on her anniversary."},
+  {t:"The Thursday Murder Club", a:"Richard Osman", g:["Mystery & Thriller"], m:["Light & fun","Cozy & comforting"], h:"Four retirees in a quiet village solve cold cases for fun — until a real murder lands in their lap."},
+  {t:"In the Woods", a:"Tana French", g:["Mystery & Thriller"], m:["Thought-provoking","Dark & thrilling"], h:"A detective investigates a child's murder in the same woods where he survived something unexplained as a boy."},
+  {t:"A Study in Scarlet", a:"Arthur Conan Doyle", g:["Mystery & Thriller"], m:["Adventurous"], h:"The book that started it all: Sherlock Holmes meets Watson and takes his first case."},
+
+  {t:"The Hating Game", a:"Sally Thorne", g:["Romance"], m:["Light & fun"], h:"Two rival coworkers competing for the same promotion discover their hatred might be something else."},
+  {t:"Beach Read", a:"Emily Henry", g:["Romance"], m:["Emotional & heartfelt","Light & fun"], h:"A heartbroken romance novelist and a literary snob swap genres for the summer — and fall for each other."},
+  {t:"Pride and Prejudice", a:"Jane Austen", g:["Romance"], m:["Cozy & comforting","Thought-provoking"], h:"Wit, class, and misjudged first impressions between Elizabeth Bennet and the insufferable Mr. Darcy."},
+  {t:"Red, White & Royal Blue", a:"Casey McQuiston", g:["Romance"], m:["Light & fun","Emotional & heartfelt"], h:"The First Son of the US falls for a British prince after a PR-mandated truce turns into something real."},
+  {t:"Outlander", a:"Diana Gabaldon", g:["Romance"], m:["Adventurous"], h:"A WWII nurse touches an ancient stone and wakes up in 1743 Scotland, married to a stranger for her own safety."},
+
+  {t:"Project Hail Mary", a:"Andy Weir", g:["Science Fiction"], m:["Adventurous","Light & fun"], h:"A lone astronaut wakes up with no memory, tasked with saving humanity — and slowly figures out he's not alone out there."},
+  {t:"Dune", a:"Frank Herbert", g:["Science Fiction"], m:["Thought-provoking","Adventurous"], h:"A noble family is thrust into a desert planet's politics, religion, and the fight over its one precious resource."},
+  {t:"The Martian", a:"Andy Weir", g:["Science Fiction"], m:["Light & fun","Adventurous"], h:"Stranded alone on Mars, an astronaut has to science his way to survival with dark humor as his main tool."},
+  {t:"Klara and the Sun", a:"Kazuo Ishiguro", g:["Science Fiction"], m:["Emotional & heartfelt","Thought-provoking"], h:"An artificial companion observes the world with quiet devotion, hoping to be chosen by a child."},
+  {t:"Station Eleven", a:"Emily St. John Mandel", g:["Science Fiction"], m:["Thought-provoking","Dark & thrilling"], h:"A traveling theater troupe performs Shakespeare across the ruins of a post-pandemic world."},
+
+  {t:"The Haunting of Hill House", a:"Shirley Jackson", g:["Horror"], m:["Dark & thrilling"], h:"Four strangers stay in a notoriously unsettled house, and the house starts paying very close attention."},
+  {t:"Mexican Gothic", a:"Silvia Moreno-Garcia", g:["Horror"], m:["Dark & thrilling","Thought-provoking"], h:"A glamorous socialite investigates her cousin's strange new marriage in an isolated, rot-filled mansion."},
+  {t:"Bird Box", a:"Josh Malerman", g:["Horror"], m:["Dark & thrilling","Adventurous"], h:"A mother navigates a river blindfolded with her children, fleeing something that drives anyone who sees it to violence."},
+  {t:"House of Leaves", a:"Mark Z. Danielewski", g:["Horror"], m:["Thought-provoking","Dark & thrilling"], h:"A house that's bigger on the inside than the outside, told through footnotes, fragments, and mounting dread."},
+
+  {t:"Sapiens", a:"Yuval Noah Harari", g:["Non-fiction"], m:["Thought-provoking"], h:"A sweeping look at how an unremarkable ape ended up running the planet."},
+  {t:"Educated", a:"Tara Westover", g:["Non-fiction"], m:["Emotional & heartfelt","Thought-provoking"], h:"A woman raised off-grid with no formal schooling claws her way to a PhD, at great personal cost."},
+  {t:"Atomic Habits", a:"James Clear", g:["Non-fiction"], m:["Light & fun","Thought-provoking"], h:"A practical, clear-eyed guide to building habits that actually stick."},
+  {t:"Braiding Sweetgrass", a:"Robin Wall Kimmerer", g:["Non-fiction"], m:["Cozy & comforting","Thought-provoking"], h:"A botanist and Indigenous scholar weaves plant science together with gratitude and reciprocity."},
+  {t:"Into Thin Air", a:"Jon Krakauer", g:["Non-fiction"], m:["Adventurous","Dark & thrilling"], h:"A firsthand account of the 1996 Everest disaster from a journalist who was climbing it himself."},
+
+  {t:"The Kite Runner", a:"Khaled Hosseini", g:["Literary Fiction"], m:["Emotional & heartfelt","Dark & thrilling"], h:"A childhood betrayal in Kabul haunts a man for decades, until he gets a chance to make it right."},
+  {t:"A Little Life", a:"Hanya Yanagihara", g:["Literary Fiction"], m:["Emotional & heartfelt","Dark & thrilling"], h:"Four college friends' lives in New York, and the trauma one of them can never fully outrun."},
+  {t:"The Secret History", a:"Donna Tartt", g:["Literary Fiction"], m:["Dark & thrilling","Thought-provoking"], h:"A tight-knit group of classics students commits a murder, and the guilt slowly takes them apart."},
+  {t:"Where the Crawdads Sing", a:"Delia Owens", g:["Literary Fiction"], m:["Emotional & heartfelt","Cozy & comforting"], h:"A girl raised alone in the marshes becomes the prime suspect in a town murder years later."},
+  {t:"Circe", a:"Madeline Miller", g:["Literary Fiction"], m:["Adventurous","Emotional & heartfelt"], h:"The witch of Greek myth gets her own story, exiled to an island and slowly discovering her power."},
+
+  {t:"The Fault in Our Stars", a:"John Green", g:["Young Adult"], m:["Emotional & heartfelt"], h:"Two teens with cancer fall in love, fully aware of how little time that might give them."},
+  {t:"Six of Crows", a:"Leigh Bardugo", g:["Young Adult"], m:["Adventurous","Dark & thrilling"], h:"Six dangerous outcasts pull off an impossible heist inside an impenetrable fortress."},
+  {t:"The Hunger Games", a:"Suzanne Collins", g:["Young Adult"], m:["Dark & thrilling","Adventurous"], h:"A girl volunteers to fight to the death on live TV to save her younger sister."},
+  {t:"Anne of Green Gables", a:"L.M. Montgomery", g:["Young Adult"], m:["Cozy & comforting","Light & fun"], h:"An imaginative orphan talks her way into a family that never meant to adopt a girl at all."}
+];
+
+/* ============ CONFIG ============ */
+
+// Point this at your backend. Local dev default — change to your deployed
+// AWS URL (e.g. "https://your-app.awsapprunner.com/api/chat") after deploying.
+const BACKEND_URL = "http://localhost:3000/api/chat";
+
+/* ============ STATE ============ */
+
+const state = { genre:null, mood:null };
+const conversationHistory = []; // [{ role: "user" | "assistant", content: string }]
+const chat = document.getElementById("chat");
+const chipRow = document.getElementById("chipRow");
+const textInput = document.getElementById("textInput");
+
+/* ============ RENDER HELPERS ============ */
+
+function scrollToBottom(){
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function addBotText(text){
+  const row = document.createElement("div");
+  row.className = "row bot";
+  row.innerHTML = `<div class="msg">${text}</div>`;
+  chat.appendChild(row);
+  scrollToBottom();
+}
+
+function addUserText(text){
+  const row = document.createElement("div");
+  row.className = "row user";
+  row.innerHTML = `<div class="msg user">${escapeHtml(text)}</div>`;
+  chat.appendChild(row);
+  scrollToBottom();
+}
+
+function addStreamingBotBubble(){
+  const row = document.createElement("div");
+  row.className = "row bot";
+  const bubble = document.createElement("div");
+  bubble.className = "msg";
+  row.appendChild(bubble);
+  chat.appendChild(row);
+  scrollToBottom();
+  return bubble;
+}
+
+function renderMarkdownLite(text){
+  return escapeHtml(text)
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/\n/g, "<br>");
+}
+
+function addTyping(){
+  const row = document.createElement("div");
+  row.className = "row bot";
+  row.id = "typingRow";
+  row.innerHTML = `<div class="msg typing"><span></span><span></span><span></span></div>`;
+  chat.appendChild(row);
+  scrollToBottom();
+  return row;
+}
+
+function addShelfCaption(text){
+  const row = document.createElement("div");
+  row.className = "row bot";
+  row.innerHTML = `<div class="shelf-caption">${text}</div>`;
+  chat.appendChild(row);
+  scrollToBottom();
+}
+
+function addBookCard(book){
+  const row = document.createElement("div");
+  row.className = "row bot";
+  const color = spineColorFor(book.t);
+  row.innerHTML = `
+    <div class="book-card">
+      <div class="book-spine" style="background:${color}"></div>
+      <div class="book-body">
+        <p class="book-title">${escapeHtml(book.t)}</p>
+        <p class="book-author">${escapeHtml(book.a)}</p>
+        <p class="book-hook">${escapeHtml(book.h)}</p>
+        <div class="book-tags">
+          ${book.g.map(g=>`<span class="book-tag">${g}</span>`).join("")}
+          ${book.m.map(m=>`<span class="book-tag">${m}</span>`).join("")}
+        </div>
+      </div>
+    </div>`;
+  chat.appendChild(row);
+  scrollToBottom();
+}
+
+function escapeHtml(str){
+  const div = document.createElement("div");
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function setChips(options){
+  chipRow.innerHTML = "";
+  options.forEach(opt=>{
+    const btn = document.createElement("button");
+    btn.className = "chip" + (opt.ghost ? " ghost" : "");
+    btn.textContent = opt.label;
+    btn.onclick = () => opt.action();
+    chipRow.appendChild(btn);
+  });
+}
+
+/* ============ CONVERSATION FLOW ============ */
+
+function botSay(text, then){
+  const typingRow = addTyping();
+  setTimeout(()=>{
+    typingRow.remove();
+    addBotText(text);
+    if(then) then();
+  }, 420);
+}
+
+function askGenre(){
+  botSay("What genre are you in the mood for?", ()=>{
+    setChips(GENRES.map(g => ({
+      label: g,
+      action: () => { addUserText(g); state.genre = g; setChips([]); askMood(); }
+    })));
+  });
+}
+
+function askMood(){
+  botSay("Got it. And what kind of mood are you reading in?", ()=>{
+    const opts = MOODS.map(m => ({
+      label: m,
+      action: () => { addUserText(m); state.mood = m; setChips([]); showRecommendations(); }
+    }));
+    opts.push({ label:"Surprise me", ghost:true, action: () => {
+      addUserText("Surprise me");
+      state.mood = MOODS[Math.floor(Math.random()*MOODS.length)];
+      setChips([]);
+      showRecommendations();
+    }});
+    setChips(opts);
+  });
+}
+
+async function streamFromBackend(userMessage){
+  conversationHistory.push({ role:"user", content:userMessage });
+
+  const bubble = addStreamingBotBubble();
+  let fullText = "";
+
+  try{
+    const res = await fetch(BACKEND_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: userMessage, history: conversationHistory.slice(0, -1) })
+    });
+
+    if(!res.ok || !res.body){
+      throw new Error(`Backend responded with ${res.status}`);
+    }
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+
+    while(true){
+      const { done, value } = await reader.read();
+      if(done) break;
+      fullText += decoder.decode(value, { stream:true });
+      bubble.innerHTML = renderMarkdownLite(fullText);
+      scrollToBottom();
+    }
+
+    conversationHistory.push({ role:"assistant", content:fullText });
+  } catch(err){
+    console.error("Chat backend error:", err);
+    bubble.innerHTML = renderMarkdownLite(
+      "I couldn't reach the recommendation engine. Make sure the backend server is running, then try again."
+    );
+  }
+
+  setChips([
+    { label:"Try a different mood", action: ()=>{ addUserText("Different mood, same genre"); setChips([]); askMood(); } },
+    { label:"Try a different genre", action: ()=>{ addUserText("Different genre"); state.genre=null; state.mood=null; setChips([]); askGenre(); } },
+    { label:"Start over", ghost:true, action: resetAll }
+  ]);
+}
+
+function showRecommendations(){
+  const prompt = `I love ${state.genre} books and right now I'm in the mood for something ${state.mood.toLowerCase()}. Recommend 2-3 books for me.`;
+  streamFromBackend(prompt);
+}
+
+/* ============ FREE-TEXT PARSING ============ */
+
+const GENRE_KEYWORDS = {
+  "Fantasy": ["fantasy","dragon","magic","wizard","elves"],
+  "Mystery & Thriller": ["mystery","thriller","detective","crime","murder","whodunit"],
+  "Romance": ["romance","love story","romcom","rom-com"],
+  "Science Fiction": ["sci-fi","scifi","science fiction","space","aliens","dystopia"],
+  "Horror": ["horror","scary","creepy","spooky","haunted"],
+  "Non-fiction": ["nonfiction","non-fiction","true story","biography","memoir","self-help"],
+  "Literary Fiction": ["literary","literary fiction","character study"],
+  "Young Adult": ["ya","young adult","teen"]
+};
+
+const MOOD_KEYWORDS = {
+  "Cozy & comforting": ["cozy","comforting","warm","gentle","wholesome"],
+  "Dark & thrilling": ["dark","intense","thrilling","suspenseful","edge of my seat"],
+  "Thought-provoking": ["thought-provoking","thoughtful","philosophical","deep","smart"],
+  "Light & fun": ["light","fun","funny","easy read","breezy"],
+  "Emotional & heartfelt": ["emotional","heartfelt","sad","cry","moving","tearjerker"],
+  "Adventurous": ["adventurous","adventure","action","epic","journey"]
+};
+
+function findMatch(text, dict){
+  const lower = text.toLowerCase();
+  for(const key in dict){
+    if(dict[key].some(kw => lower.includes(kw))) return key;
+    if(lower.includes(key.toLowerCase())) return key;
+  }
+  return null;
+}
+
+function handleFreeText(text){
+  addUserText(text);
+  setChips([]);
+
+  // Keep genre/mood state roughly in sync for the "try a different..." chips,
+  // but let the model itself handle the actual conversation and ask
+  // clarifying questions if it needs to.
+  const foundGenre = findMatch(text, GENRE_KEYWORDS);
+  const foundMood = findMatch(text, MOOD_KEYWORDS);
+  if(foundGenre) state.genre = foundGenre;
+  if(foundMood) state.mood = foundMood;
+
+  streamFromBackend(text);
+}
+
+/* ============ INPUT WIRING ============ */
+
+document.getElementById("sendBtn").onclick = submitText;
+textInput.addEventListener("keydown", e => { if(e.key === "Enter") submitText(); });
+
+function submitText(){
+  const val = textInput.value.trim();
+  if(!val) return;
+  textInput.value = "";
+  handleFreeText(val);
+}
+
+document.getElementById("resetBtn").onclick = resetAll;
+
+function resetAll(){
+  state.genre = null;
+  state.mood = null;
+  conversationHistory.length = 0;
+  chat.innerHTML = "";
+  setChips([]);
+  startConversation();
+}
+
+/* ============ START ============ */
+
+function startConversation(){
+  botSay("Hi, I'm BookNest AI 🪺 Tell me what you love to read, and I'll find your next favorite book.", askGenre);
+}
+
+startConversation();
+</script>
+</body>
+</html>
